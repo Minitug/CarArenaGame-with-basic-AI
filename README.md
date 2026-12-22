@@ -5,13 +5,13 @@ This project focuses on building a simple driving environment with custom physic
 
 ## Current Features
 ### **Game**: 
-- Real-time car driving sandbox.  
+- Real-time car driving sandbox with three arena layouts.
 
 ### **Physics**: Physics:
 - Acceleration and braking
 - Steering with gradual turn-in and return
 - Friction / coasting behaviour
-- Arena boundary collision
+- Arena boundary and obstacle collisions
 
 ### **Rendering**: 
 - Pygame-based renderer
@@ -31,6 +31,8 @@ You can also run `runners/play_gui.py` directly from your IDE with `.venv` selec
 
 Use **W** to accelerate, **S** to brake or reverse, and **A/D** to steer. **Backspace** resets the car and **Esc** quits.
 
+Press **1** for Open Arena, **2** for Training Yard (3 obstacles), or **3** for Obstacle Course (12 obstacles). Switching levels respawns the car in the center.
+
 
 ## Tech Stack
 - Python 3.13
@@ -49,8 +51,6 @@ Use **W** to accelerate, **S** to brake or reverse, and **A/D** to steer. **Back
 
 ## Planned Future Additions
 ### Arena
-- Static obstacles
-- Multiple arena layouts
 - Improved collision handling
 - Surface behaviour experimentation
 

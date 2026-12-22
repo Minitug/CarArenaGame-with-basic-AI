@@ -10,7 +10,8 @@ class CarEnv:
     WALL_MAX_BUMP_DISTANCE = 15
     WALL_HEADING_KICK = 100
 
-    def __init__(self, width, height, spawn, verbose=True, players = 1, max_cars = 4, wall_thickness = 4):
+    def __init__(self, width, height, spawn, verbose=True, players=1, max_cars=4,
+                 wall_thickness=4, obstacles=()):
         self.width = width
         self.height = height
         self.spawn = Vector2(spawn)
@@ -18,6 +19,7 @@ class CarEnv:
         self.players = players
         self.max_cars = max_cars
         self.wall_thickness = wall_thickness
+        self.obstacles = tuple(obstacles)
         self.cars = self.create_cars()
 
 
@@ -36,6 +38,50 @@ class CarEnv:
             car.set_controls(*action)
             update_car(car, dt)
         self.collision_check()
+        for car in self.cars:
+            for obstacle in self.obstacles:
+                self._resolve_obstacle(car, obstacle)
+
+    def _resolve_obstacle(self, car, obstacle):
+        contact = self._obstacle_contact(car, obstacle)
+        if contact is None:
+            return
+
+        forward, normal, depth = contact
+        car.position += normal * depth
+        velocity = forward * car.speed
+        inward_speed = velocity.dot(normal)
+        if inward_speed >= 0:
+            return
+
+        impulse = -inward_speed * normal
+        car.position += self._collision_bump(car, forward, impulse)
+        # A heading change can swing a corner back inside the obstacle.
+        contact = self._obstacle_contact(car, obstacle)
+        if contact is not None:
+            _, normal, depth = contact
+            car.position += normal * depth
+        self._retain_tangent_speed(car, velocity + impulse)
+
+    @staticmethod
+    def _obstacle_contact(car, obstacle):
+        forward = Vector2(1, 0).rotate(car.heading)
+        right = Vector2(-forward.y, forward.x)
+        offset = car.position - Vector2(obstacle.left + obstacle.width / 2,
+                                        obstacle.top + obstacle.height / 2)
+        depth = float("inf")
+        # The rectangles overlap only if their projections overlap on all four axes.
+        for axis in (Vector2(1, 0), Vector2(0, 1), forward, right):
+            car_radius = abs(forward.dot(axis)) * car.LENGTH / 2 + abs(right.dot(axis)) * car.WIDTH / 2
+            obstacle_radius = (abs(axis.x) * obstacle.width + abs(axis.y) * obstacle.height) / 2
+            distance = offset.dot(axis)
+            overlap = car_radius + obstacle_radius - abs(distance)
+            if overlap <= 1e-8:
+                return None
+            if overlap < depth:
+                depth = overlap
+                normal = axis * copysign(1, distance)
+        return forward, normal, depth
 
     def collision_check(self):
         for car in self.cars:
@@ -64,21 +110,26 @@ class CarEnv:
                 tangent.y = 0
 
             impulse = tangent - velocity
-            right = Vector2(-forward.y, forward.x)
-            turn = self._wall_turn(car, forward, right, Vector2(impulse.x, 0))
-            turn += self._wall_turn(car, forward, right, Vector2(0, impulse.y))
-            car.heading += self.WALL_HEADING_KICK * turn
+            bump = self._collision_bump(car, forward, Vector2(impulse.x, 0), Vector2(0, impulse.y))
             margin_x, margin_y = self._wall_margins(car, Vector2(1, 0).rotate(car.heading))
 
             # Keep the new footprint inside the arena after applying the bump.
-            bump = impulse * self.WALL_BUMP_DISTANCE_PER_SPEED
-            if bump.length_squared() > self.WALL_MAX_BUMP_DISTANCE ** 2:
-                bump.scale_to_length(self.WALL_MAX_BUMP_DISTANCE)
             position.x = max(margin_x, min(position.x + bump.x, self.width - margin_x))
             position.y = max(margin_y, min(position.y + bump.y, self.height - margin_y))
+            self._retain_tangent_speed(car, tangent)
 
-            retained_speed = tangent.length() * self.WALL_TANGENTIAL_SPEED_RETENTION
-            car.speed = retained_speed if car.speed > 0 else -retained_speed
+    def _collision_bump(self, car, forward, *impulses):
+        right = Vector2(-forward.y, forward.x)
+        turn = sum(self._wall_turn(car, forward, right, impulse) for impulse in impulses)
+        car.heading += self.WALL_HEADING_KICK * turn
+        bump = sum(impulses, Vector2()) * self.WALL_BUMP_DISTANCE_PER_SPEED
+        if bump.length_squared() > self.WALL_MAX_BUMP_DISTANCE ** 2:
+            bump.scale_to_length(self.WALL_MAX_BUMP_DISTANCE)
+        return bump
+
+    def _retain_tangent_speed(self, car, tangent):
+        retained_speed = tangent.length() * self.WALL_TANGENTIAL_SPEED_RETENTION
+        car.speed = retained_speed if car.speed > 0 else -retained_speed
 
     def _wall_margins(self, car, forward):
         half_length = car.LENGTH / 2

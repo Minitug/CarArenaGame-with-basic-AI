@@ -8,12 +8,21 @@ if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from core.car_env import CarEnv
+from core.levels import ARENA_LEVELS, build_obstacles
 from rendering.renderer import draw
 
+LEVEL_KEYS = (pygame.K_1, pygame.K_2, pygame.K_3)
+
 def get_input():
+    selected_level = None
     for event in pygame.event.get():
         if event.type == pygame.QUIT:
             return "QUIT"
+        if event.type == pygame.KEYDOWN and event.key in LEVEL_KEYS:
+            selected_level = LEVEL_KEYS.index(event.key)
+
+    if selected_level is not None:
+        return selected_level
 
     keys = pygame.key.get_pressed()
     throttle = 0
@@ -34,52 +43,38 @@ def get_input():
 
     return throttle, steering
 
-MAX_SCREEN_WIDTH = 1920
-MAX_SCREEN_HEIGHT = 1080
-
-new_env_width = 3000
-new_env_height = 2500
-new_env_verbose = True
-new_env_players = 1
-new_env_max_cars = 1
-new_env_wall_thickness = 4
-if new_env_width > MAX_SCREEN_WIDTH:
-    new_env_width = MAX_SCREEN_WIDTH
-if new_env_height > MAX_SCREEN_HEIGHT:
-    new_env_height = MAX_SCREEN_HEIGHT
-new_env_spawn = (new_env_width // 2, new_env_height // 2)
-
-# create window
-pygame.init()
-screen = pygame.display.set_mode((new_env_width, new_env_height))
-pygame.display.set_caption("Car Arena")
-
-font = pygame.font.SysFont(None, 32)
-clock = pygame.time.Clock()
-running = True
-
-# create env
-env = CarEnv(width = new_env_width, height = new_env_height, spawn = new_env_spawn, players = new_env_players, max_cars = new_env_max_cars, verbose = new_env_verbose, wall_thickness = new_env_wall_thickness)
+def load_level(index, width, height):
+    name, layout = ARENA_LEVELS[index]
+    obstacles = build_obstacles(layout, width, height)
+    env = CarEnv(width, height, (width // 2, height // 2), max_cars=1, obstacles=obstacles)
+    return env, f"{name}  |  1–3 to switch"
 
 
+def main():
+    pygame.init()
+    width, height = 1920, 1080
+    screen = pygame.display.set_mode((width, height))
+    pygame.display.set_caption("Car Arena")
+    font = pygame.font.SysFont(None, 32)
+    clock = pygame.time.Clock()
+    env, level_label = load_level(0, width, height)
 
-# loop:
-#     get dt
-#     read keyboard
-#     env.step(...)
-#     draw(...)
+    while True:
+        dt = clock.tick(60) / 1000
+        action = get_input()
+        if action == "QUIT":
+            break
+        if action == "RESET":
+            env.reset()
+        elif isinstance(action, int):
+            env, level_label = load_level(action, width, height)
+        else:
+            env.step(action, dt)
 
-while running:
-    dt = clock.tick(60) / 1000  
+        draw(screen, env, font, level_label)
 
-    action = get_input()
-    if action == "QUIT":
-        running = False
-    elif action == "RESET":
-        env.reset()
-    else:
-        env.step(action, dt)
+    pygame.quit()
 
-    draw(screen, env, font)
 
-pygame.quit()
+if __name__ == "__main__":
+    main()
