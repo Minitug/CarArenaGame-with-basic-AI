@@ -1,7 +1,14 @@
-from core.car_env import CarEnv
-# from core.physics import update_car
-from rendering.renderer import draw
+import sys
+from pathlib import Path
+
 import pygame
+
+# Running this file directly puts runners/ on the import path.
+if __package__ in (None, ""):
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from core.car_env import CarEnv
+from rendering.renderer import draw
 
 def get_input():
     for event in pygame.event.get():

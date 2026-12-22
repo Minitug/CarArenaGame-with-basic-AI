@@ -19,9 +19,17 @@ This project focuses on building a simple driving environment with custom physic
 - HUD showing current speed
 
 ## How to run
-1. Clone the repo  
-2. Create and activate a Py v13 virtual environment. Alternatively just run the program with py -3.13
-3. Run from project root in .venv "python -m runners.play_gui"
+From the project root in PowerShell, create a Python 3.13 environment and install the dependency:
+
+```powershell
+py -3.13 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m runners.play_gui
+```
+
+You can also run `runners/play_gui.py` directly from your IDE with `.venv` selected as the Python interpreter.
+
+Use **W** to accelerate, **S** to brake or reverse, and **A/D** to steer. **Backspace** resets the car and **Esc** quits.
 
 
 ## Tech Stack
