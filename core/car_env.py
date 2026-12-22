@@ -49,7 +49,7 @@ class CarEnv:
 
         forward, normal, depth = contact
         car.position += normal * depth
-        velocity = forward * car.speed
+        velocity = car.velocity
         inward_speed = velocity.dot(normal)
         if inward_speed >= 0:
             return
@@ -61,7 +61,7 @@ class CarEnv:
         if contact is not None:
             _, normal, depth = contact
             car.position += normal * depth
-        self._retain_tangent_speed(car, velocity + impulse)
+        car.velocity = (velocity + impulse) * self.WALL_TANGENTIAL_SPEED_RETENTION
 
     @staticmethod
     def _obstacle_contact(car, obstacle):
@@ -97,7 +97,7 @@ class CarEnv:
                 continue
 
             position.update(clamped_x, clamped_y)
-            velocity = forward * car.speed
+            velocity = car.velocity
             hit_x = velocity.x * correction_x < 0
             hit_y = velocity.y * correction_y < 0
             if not (hit_x or hit_y):
@@ -116,7 +116,7 @@ class CarEnv:
             # Keep the new footprint inside the arena after applying the bump.
             position.x = max(margin_x, min(position.x + bump.x, self.width - margin_x))
             position.y = max(margin_y, min(position.y + bump.y, self.height - margin_y))
-            self._retain_tangent_speed(car, tangent)
+            car.velocity = tangent * self.WALL_TANGENTIAL_SPEED_RETENTION
 
     def _collision_bump(self, car, forward, *impulses):
         right = Vector2(-forward.y, forward.x)
@@ -126,10 +126,6 @@ class CarEnv:
         if bump.length_squared() > self.WALL_MAX_BUMP_DISTANCE ** 2:
             bump.scale_to_length(self.WALL_MAX_BUMP_DISTANCE)
         return bump
-
-    def _retain_tangent_speed(self, car, tangent):
-        retained_speed = tangent.length() * self.WALL_TANGENTIAL_SPEED_RETENTION
-        car.speed = retained_speed if car.speed > 0 else -retained_speed
 
     def _wall_margins(self, car, forward):
         half_length = car.LENGTH / 2

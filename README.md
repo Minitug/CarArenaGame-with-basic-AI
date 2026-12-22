@@ -11,6 +11,7 @@ This project focuses on building a simple driving environment with custom physic
 - Acceleration and braking
 - Steering with gradual turn-in and return
 - Friction / coasting behaviour
+- Drifting through hard turns at speed
 - Arena boundary and obstacle collisions
 
 ### **Rendering**: 
@@ -30,6 +31,9 @@ py -3.13 -m venv .venv
 You can also run `runners/play_gui.py` directly from your IDE with `.venv` selected as the Python interpreter.
 
 Use **W** to accelerate, **S** to brake or reverse, and **A/D** to steer. **Backspace** resets the car and **Esc** quits.
+
+To start a drift, build up speed, hold **W** and **A** or **D**, and tap **S**. Keep turning after releasing **S** to hold the slide. Ease off the steering to regain grip.
+The WASD display shows the car's active controls. The drift indicator shows the slip angle during a slide at speed.
 
 Press **1** for Open Arena, **2** for Training Yard (3 obstacles), or **3** for Obstacle Course (12 obstacles). Switching levels respawns the car in the center.
 

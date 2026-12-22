@@ -28,9 +28,11 @@ def get_input():
     throttle = 0
     steering = 0
 
-    if keys[pygame.K_w]:
+    accelerate = keys[pygame.K_w]
+    brake = keys[pygame.K_s]
+    if accelerate:
         throttle += 1
-    if keys[pygame.K_s]:
+    elif brake:
         throttle -= 1
     if keys[pygame.K_a]:
         steering -= 1
@@ -41,7 +43,7 @@ def get_input():
     if keys[pygame.K_ESCAPE]:
         return "QUIT"
 
-    return throttle, steering
+    return throttle, steering, accelerate and brake
 
 def load_level(index, width, height):
     name, layout = ARENA_LEVELS[index]
